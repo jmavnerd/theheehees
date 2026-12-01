@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Hee Hees v68</title>
+<title>Hee Hees v69</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
@@ -212,7 +212,7 @@ textarea:focus, input:focus { outline: none; border-color: #3B82F6; }
 <body>
 
 <div id="hdr">
-  <h1>🎳 Hee Hees <span style="font-size:0.6rem;color:var(--muted)">v68</span></h1>
+  <h1>🎳 Hee Hees <span style="font-size:0.6rem;color:var(--muted)">v69</span></h1>
   <div style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px">
     <button class="fsbtn" onclick="setFS(-1)" aria-label="Smaller text">A<span class="sub">−</span></button>
     <button class="fsbtn" onclick="setFS(1)" aria-label="Larger text">A<span class="sub">+</span></button>
@@ -529,6 +529,21 @@ function applyGameColor() {
   r.setProperty('--game-color', g.solid);
 }
 applyGameColor();
+
+// The phone can reload the page after it's been backgrounded, which used to
+// drop the selected game back to Game 1 mid-night. Remember it (12h expiry,
+// so a new bowling night starts on Game 1).
+const GAME_KEY = 'hh12_curgame';
+function syncGameBtns() {
+  document.querySelectorAll('.gbtn').forEach(x => x.classList.toggle('on', +x.dataset.g === curGame));
+}
+(function restoreGame() {
+  try {
+    const r = JSON.parse(localStorage.getItem(GAME_KEY) || 'null');
+    if (r && r.g >= 0 && r.g <= 2 && Date.now() - r.t < 12 * 3600 * 1000) curGame = r.g;
+  } catch (e) {}
+  applyGameColor();
+})();
 
 // ── Bar Tab rotation ─────────────────────────────────────────────────────────
 // Fixed pick order (the group's actual lineup, not derived from anything else
@@ -1760,9 +1775,9 @@ function checkPin() {
 
 // ── Game selector ─────────────────────────────────────────────────────────────
 document.querySelectorAll('.gbtn').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.gbtn').forEach(x=>x.classList.remove('on'));
-  b.classList.add('on');
   curGame = +b.dataset.g;
+  syncGameBtns();
+  try { localStorage.setItem(GAME_KEY, JSON.stringify({ g: curGame, t: Date.now() })); } catch (e) {}
   applyGameColor();
   rLive();
 }));
@@ -2502,6 +2517,7 @@ function resetSeason() {
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────────
+syncGameBtns();
 loadState().then(() => {
   let migrated = false;
   if (migrateHangs()) migrated = true;
